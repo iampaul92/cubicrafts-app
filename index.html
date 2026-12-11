@@ -7,7 +7,7 @@
 <title>Cubicrafts</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cubicrafts">
@@ -27,7 +27,16 @@ button,input,select,textarea{font:inherit;color:inherit}
 .app{max-width:760px;margin:0 auto;min-height:100vh;padding-bottom:calc(78px + var(--safe-b))}
 /* top bar */
 .top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;display:flex;align-items:center;gap:10px}
-.logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#14B8A6,#0F766E);display:grid;place-items:center;font-weight:800;font-size:14px}
+.logo{width:30px;height:30px;border-radius:8px;background:#111;display:grid;place-items:center;font-weight:800;font-size:14px;overflow:hidden;flex:none}
+.logo img{width:100%;height:100%;object-fit:cover;display:block}
+.bell{position:relative}.bell .cnt{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:9px;background:#EF4444;color:#fff;font-size:11px;font-weight:800;display:none;align-items:center;justify-content:center;padding:0 4px;border:2px solid var(--navy)}
+.bell .cnt.on{display:flex}
+.nt{display:flex;gap:10px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.nt:last-child{border-bottom:0}.nt.unread{background:#F0FDFA;margin:0 -13px;padding:12px 17px}
+.nt .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;font-size:16px}
+.nt .tt{font-weight:650;font-size:14px;line-height:1.35}.nt.unread .tt::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--teal);margin-left:6px;vertical-align:1px}
+.nt .dd{font-size:12.5px;color:var(--ink2);white-space:pre-line;margin-top:3px;line-height:1.45}
+.nt .tm{font-size:11px;color:var(--ink3);margin-top:4px}
 .top h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px}
 .top .sub{font-size:11px;opacity:.7}
 .top .sp{flex:1}
@@ -166,12 +175,13 @@ table.t tr.now td{background:#FEF9C3}
 </style>
 </head>
 <body>
-<div class="loading" id="loading"><div class="b"><div class="logo">C</div>Loading Cubicrafts…</div></div>
+<div class="loading" id="loading"><div class="b"><div class="logo"><img src="logo-96.png" alt=""></div>Loading Cubicrafts…</div></div>
 <div class="app" id="app">
   <div class="top">
-    <div class="logo">C</div>
+    <div class="logo"><img src="logo-96.png" alt=""></div>
     <div><h1 id="title">Cubicrafts</h1><div class="sub" id="sub">—</div></div>
     <div class="sp"></div>
+    <button class="iconbtn bell" id="bellBtn" title="Notifications" onclick="openNotifs()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8.5 3 8.5H3S6 15 6 8"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/></svg><span class="cnt" id="bellCnt"></span></button>
     <button class="iconbtn" id="refresh" title="Refresh" onclick="refresh()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
   </div>
   <div id="demoBar"></div>
@@ -242,6 +252,8 @@ function setSpin(on) { document.getElementById('refresh').classList.toggle('spin
 function refresh() { call('apiBootstrap', [], function () { toast('Up to date'); }); }
 function setData(d) {
   D = d; if (!DEMO) ls('cc_cache', JSON.stringify(d));
+  if (!D.notifs) D.notifs = {unread: 0, lastId: 0, items: []};
+  setBell();
   document.getElementById('sub').textContent = (d.user ? d.user.split('@')[0] + ' · ' : '') + 'synced ' + d.loadedAt + (d._cached ? ' · updating…' : '');
   render();
 }
@@ -262,6 +274,8 @@ function vHome() {
   var d = D.dash, s = D.spend, h = '';
   var mt = n(d.monthTarget), ms = n(d.monthSales), p = mt > 0 ? Math.min(100, ms / mt * 100) : 0;
   var now = new Date(), mname = MON[now.getMonth()] + ' ' + now.getFullYear();
+  var un = (D.notifs && D.notifs.items || []).filter(function (x) { return !x.read; });
+  if (un.length) h += '<div class="card" style="margin-bottom:12px;cursor:pointer;border-left:4px solid var(--teal)" onclick="openNotifs()"><div style="display:flex;justify-content:space-between;align-items:center"><b>🔔 ' + un.length + ' new</b><span class="hint" style="padding:0">Open →</span></div><div class="hint" style="padding:4px 0 0;color:var(--ink2)">' + esc(un[0].title) + '</div></div>';
   h += '<div class="hero"><div class="l">THIS MONTH · ' + mname + '</div><div class="v">' + rs(ms) + '</div>' +
        '<div class="bar"><i style="width:' + p + '%"></i></div><div class="row"><span>' + (mt > 0 ? Math.round(ms / mt * 100) + '% of ' + rs(mt) + ' target' : 'No target set') + '</span><span>' + (mt > ms ? rs(mt - ms) + ' to go' : mt > 0 ? '🎉 Target hit' : '') + '</span></div></div>';
   h += '<div class="h2">Overview <span class="r" style="color:var(--ink3);font-weight:500">Dec 26 – Dec 27</span></div><div class="grid g3">';
@@ -633,12 +647,85 @@ function saveProduct() {
   });
 }
 
+/* ---------------- notification centre (v4.1) */
+var NT_ICON = {lead: ['🧾', '#DBEAFE'], task: ['✅', '#DCFCE7'], expense: ['💸', '#FEF3C7'], money: ['💰', '#CCFBF1'], product: ['📦', '#EDE9FE'], summary: ['🗓️', '#F1F5F9']};
+function setBell() {
+  var u = D && D.notifs ? n(D.notifs.unread) : 0, c = document.getElementById('bellCnt');
+  if (c) { c.textContent = u > 99 ? '99+' : u; c.classList.toggle('on', u > 0); }
+  try { if (navigator.setAppBadge) { if (u) navigator.setAppBadge(u); else navigator.clearAppBadge(); } } catch (e) {}
+}
+function ago(s) {
+  if (!s) return ''; var t = new Date(s.replace('T', ' ').replace(/-/g, '/')), m = Math.round((Date.now() - t) / 6e4);
+  if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; if (m < 24 * 60 && t.getDate() === new Date().getDate()) return Math.round(m / 60) + ' h ago';
+  return t.getDate() + ' ' + MON[t.getMonth()] + ', ' + ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2);
+}
+var NT_FILTER = 'All';
+function openNotifs() {
+  EDIT = {type: 'notifs'};
+  openSheet('<div class="ph"><h3>Notifications</h3><button class="iconbtn" style="background:#F1F5F9;color:var(--teal);font-weight:700" onclick="markAll()">Mark all read</button><button class="x" onclick="closeSheet()">✕</button></div><div class="pb" id="ntBody"></div>');
+  drawNotifs();
+}
+function drawNotifs() {
+  var b = document.getElementById('ntBody'); if (!b) return;
+  var all = D.notifs.items || [], types = [['All', 'All'], ['Unread', 'Unread'], ['lead', 'Leads'], ['task', 'Tasks'], ['summary', 'Daily'], ['spend', 'Spend & fund'], ['product', 'Products']];
+  var list = all.filter(function (x) { return NT_FILTER === 'All' || (NT_FILTER === 'Unread' ? !x.read : NT_FILTER === 'spend' ? (x.type === 'expense' || x.type === 'money') : x.type === NT_FILTER); });
+  var h = '<div class="chips">' + types.map(function (t) { return '<button class="chip' + (NT_FILTER === t[0] ? ' on' : '') + '" onclick="NT_FILTER=\'' + t[0] + '\';drawNotifs()">' + t[1] + (t[0] === 'Unread' && D.notifs.unread ? '<b>' + D.notifs.unread + '</b>' : '') + '</button>'; }).join('') + '</div>';
+  if (!list.length) h += '<div class="empty">No notifications here.<br><span class="hint">You’ll see your partner’s changes and the 9 AM / 9 PM task summaries here.</span></div>';
+  else {
+    var day = '';
+    h += '<div class="card list" style="padding:2px 13px">' + list.map(function (x) {
+      var dk = (x.at || '').slice(0, 10), head = '';
+      if (dk !== day) { day = dk; var td = today(), y = new Date(); y.setDate(y.getDate() - 1); var yd = y.getFullYear() + '-' + ('0' + (y.getMonth() + 1)).slice(-2) + '-' + ('0' + y.getDate()).slice(-2);
+        head = '<div class="mhead" style="margin:12px 0 2px">' + (dk === td ? 'Today' : dk === yd ? 'Yesterday' : fd(dk)) + '</div>'; }
+      var ic = NT_ICON[x.type] || ['🔔', '#F1F5F9'];
+      return head + '<div class="nt' + (x.read ? '' : ' unread') + '" onclick="tapNotif(' + x.id + ')"><div class="ic" style="background:' + ic[1] + '">' + ic[0] + '</div><div class="hb"><div class="tt">' + esc(x.title) + '</div>' +
+        (x.detail ? '<div class="dd">' + esc(x.detail) + '</div>' : '') + '<div class="tm">' + ago(x.at) + '</div></div></div>';
+    }).join('') + '</div><div class="hint" style="text-align:center;margin-top:10px">Showing the latest ' + all.length + '. The full history is in the Notifications tab of the sheet.</div>';
+  }
+  b.innerHTML = h;
+}
+function markLocal(ids) {
+  (D.notifs.items || []).forEach(function (x) { if (ids === 'all' || ids.indexOf(x.id) >= 0) { if (!x.read) D.notifs.unread = Math.max(0, D.notifs.unread - 1); x.read = true; } });
+  if (ids === 'all') D.notifs.unread = 0; setBell(); ls('cc_cache', JSON.stringify(D));
+}
+function silent(fn, args) { if (DEMO) return Promise.resolve(null); return api({token: ls('cc_token'), fn: fn, args: args || []}).then(function (r) { return r && r.ok ? r.result : null; }).catch(function () { return null; }); }
+function markAll() { markLocal('all'); drawNotifs(); silent('apiMarkRead', ['all']).then(function (r) { if (r) { D.notifs = r; setBell(); } }); }
+function tapNotif(id) {
+  var x = (D.notifs.items || []).filter(function (y) { return y.id === id; })[0]; if (!x) return;
+  if (!x.read) { markLocal([id]); silent('apiMarkRead', [[id]]); }
+  var ref = x.ref || '', m;
+  closeSheet();
+  if (/^L\d{3}$/.test(ref)) { var l = D.leads.filter(function (y) { return y.id === ref; })[0]; go('leads'); if (l) openLead(l.row); else toast('That lead was deleted'); }
+  else if (/^CC-\d+$/.test(ref)) { var t = D.tasks.filter(function (y) { return y.id === ref; })[0]; go('tasks'); if (t) openTask(t.row); else toast('That task was deleted'); }
+  else if (ref === 'tasks') { F.taskF = 'Open'; F.taskWho = getMe() || 'Everyone'; go('tasks'); }
+  else if ((m = ref.match(/^expense:(\d+)$/))) { go('spend'); if (D.expenses.some(function (y) { return y.row === +m[1]; })) openExpense(+m[1]); }
+  else if ((m = ref.match(/^money:(\d+)$/))) { go('fund'); if (D.money.some(function (y) { return y.row === +m[1]; })) openMoney(+m[1]); }
+  else if ((m = ref.match(/^product:(\d+)$/))) { go('products'); if (D.products.some(function (y) { return y.row === +m[1]; })) openProduct(+m[1]); }
+}
+// check for new notifications every minute while the app is open, and whenever it comes back to the front
+var POLL_T = null;
+function poll() {
+  if (DEMO || !D || !ls('cc_token') || BUSY || document.hidden) return;
+  silent('apiNotifs').then(function (r) {
+    if (!r || !D) return;
+    var known = n(D.notifs.lastId), fresh = (r.items || []).filter(function (x) { return x.id > known && !x.read; });
+    D.notifs = r; setBell();
+    if (EDIT && EDIT.type === 'notifs') drawNotifs();
+    if (fresh.length) {
+      toast(fresh.length === 1 ? fresh[0].title : fresh.length + ' new notifications');
+      if (!document.querySelector('.sheet.open')) call('apiBootstrap', []);   // pull in the partner's changes
+    }
+  });
+}
+function startPolling() { clearInterval(POLL_T); POLL_T = setInterval(poll, 60000); }
+document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
+
 /* ================================================================ sheet + confirm */
 var ASK_FN = null;
 function ask(text, yes) { ASK_FN = yes; document.getElementById('askText').textContent = text; document.getElementById('ask').classList.add('open'); }
 function askDone(ok) { document.getElementById('ask').classList.remove('open'); var f = ASK_FN; ASK_FN = null; if (ok && f) f(); }
 function openSheet(html) { document.getElementById('panel').innerHTML = html; document.getElementById('sheet').classList.add('open'); document.body.style.overflow = 'hidden'; }
-function closeSheet() { document.getElementById('sheet').classList.remove('open'); document.body.style.overflow = ''; }
+function closeSheet() { document.getElementById('sheet').classList.remove('open'); document.body.style.overflow = ''; if (EDIT && EDIT.type === 'notifs') EDIT = null; }
 
 /* ================================================================ login + start */
 var PIN = '';
@@ -646,7 +733,7 @@ function showLogin(msg) {
   document.getElementById('loading').style.display = 'none';
   var L = document.getElementById('login'); L.classList.add('open'); PIN = '';
   var needUrl = !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(ls('cc_api'));
-  L.innerHTML = '<div class="logo">C</div><h2>Cubicrafts</h2>' + (needUrl
+  L.innerHTML = '<div class="logo"><img src="logo-96.png" alt=""></div><h2>Cubicrafts</h2>' + (needUrl
     ? '<p>First time on this phone: paste the app link (it ends in /exec). You only do this once.</p><input class="url" id="apiUrl" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(ls('cc_api')) + '" autocomplete="off"><button class="btn pri" style="width:min(92vw,420px)" onclick="saveUrl()">Continue</button><div class="err" id="lerr" style="margin-top:10px">' + esc(msg || '') + '</div>'
     : '<p>Enter your PIN</p><div class="dots" id="dots"></div><div class="err" id="lerr">' + esc(msg || '') + '</div><div class="pad">' +
       ['1','2','3','4','5','6','7','8','9','','0','⌫'].map(function (k) { return k === '' ? '<span></span>' : '<button onclick="padKey(\'' + k + '\')">' + k + '</button>'; }).join('') +
@@ -686,6 +773,7 @@ function boot() {
   var c = ls('cc_cache'); if (c) { try { var d = JSON.parse(c); d._cached = true; start(d); } catch (e) {} }   // open instantly with the last data, then refresh
   BUSY = false;
   call('apiBootstrap', [], function () { document.getElementById('loading').style.display = 'none'; });
+  startPolling();
 }
 if (DEMO) {
   document.getElementById('demoBar').innerHTML = '<div class="demo">Demo preview with sample data. Saved changes are not stored.</div>';

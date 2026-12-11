@@ -1,6 +1,6 @@
-// Cubicrafts app v4.0 – caches the app screen so it opens instantly; data always comes live from the Google Sheet.
-const CACHE = 'cubicrafts-v4.0';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+// Cubicrafts app v4.1 – caches the app screen so it opens instantly; data always comes live from the Google Sheet.
+const CACHE = 'cubicrafts-v4.1';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'logo-96.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {
